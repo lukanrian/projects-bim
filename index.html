@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conversor IFC para HTML</title>
+<meta name="claude:search" content="Ferramenta que converte um modelo BIM em arquivo IFC numa página HTML com visualizador 3D. A pessoa arrasta o arquivo IFC, vê o modelo em 3D, escolhe quais categorias de elementos mostrar e baixa um pacote com index.html e modelo GLB pronto para publicar no GitHub Pages e abrir por QR Code. Também gera um HTML único com o modelo embutido. Visual limpo, branco, com destaque vermelho.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#eef2f4);--mute:light-dark(#5b6670,#9aa9b2);--red:#e3120b;--slate:light-dark(#2e6f8e,#7fb6d0);--panel:light-dark(#e3ecf0,#18252c);--line:light-dark(#c9d6dc,#2a3a43)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.05;margin:0}
+button,input,select{font:inherit}
+:focus-visible{outline:3px solid var(--slate);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{max-width:1240px;margin:0 auto;padding:22px 20px 14px;display:flex;gap:16px;align-items:end;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.tab{background:var(--red);color:#fff;font-weight:700;font-size:13px;padding:4px 10px;align-self:start}
+.top h1{font-size:clamp(32px,5vw,48px);flex:1 1 320px}
+.top p{margin:0;color:var(--mute);max-width:44ch;flex:1 1 280px}
+</style>
+<header class="top">
+  <span class="tab">IFC → HTML</span>
+  <h1>Conversor de modelo IFC em página 3D</h1>
+  <p>Arraste o arquivo IFC, escolha o que aparece e baixe a página pronta para publicar e abrir por QR Code.</p>
+</header>
+
+<style>
+.app{max-width:1240px;margin:0 auto;padding:18px 20px 28px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;background:var(--panel);min-height:min(68vh,640px);border:1px solid var(--line)}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block}
+.drop{position:absolute;inset:16px;display:grid;place-items:center;text-align:center;border:2px dashed var(--slate);padding:20px;cursor:pointer}
+.drop.over{background:color-mix(in srgb,var(--slate) 12%,transparent)}
+.drop b{display:block;font-family:"Source Serif 4",Georgia,serif;font-size:28px;line-height:1.1;margin-bottom:8px}
+.drop span{color:var(--mute)}
+.drop svg{width:120px;height:120px;margin:0 auto 14px;display:block;color:var(--slate)}
+.hint{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--mute);background:var(--bg);padding:3px 8px}
+.busy{position:absolute;inset:0;display:none;place-items:center;background:color-mix(in srgb,var(--bg) 80%,transparent);text-align:center;padding:20px}
+.busy.on{display:grid}
+.bar{width:min(320px,70vw);height:8px;background:var(--line);margin:12px auto 0}
+.bar i{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
+.side{display:flex;flex-direction:column;gap:14px}
+.box{border-top:3px solid var(--ink);padding-top:10px}
+.box h2{font-size:22px;margin-bottom:8px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stats div{background:var(--panel);padding:8px 10px}
+.stats b{display:block;font-size:22px;line-height:1.1}
+.stats small{color:var(--mute);font-size:13px}
+.cats{max-height:260px;overflow:auto;border:1px solid var(--line)}
+.cats label{display:flex;gap:10px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);min-height:44px;cursor:pointer}
+.cats label:last-child{border-bottom:0}
+.cats input{width:20px;height:20px;accent-color:var(--red);flex:none}
+.cats .sw{width:14px;height:14px;flex:none;border:1px solid var(--line)}
+.cats .n{margin-left:auto;color:var(--mute);font-size:13px}
+.cats code{color:var(--mute);font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.lnk{background:none;border:0;color:var(--slate);text-decoration:underline;padding:6px 0;cursor:pointer;min-height:44px}
+.f{display:grid;gap:4px;margin-bottom:10px}
+.f span{font-size:14px;font-weight:600}
+.f input[type=text]{font-size:16px;padding:10px 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.f input[type=color]{width:64px;height:44px;border:1px solid var(--line);background:var(--bg);padding:2px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--red)}
+.go{display:block;width:100%;min-height:48px;border:0;background:var(--red);color:#fff;font-weight:700;cursor:pointer;padding:10px 14px;text-align:left}
+.go.alt{background:var(--ink);color:var(--bg)}
+.go:disabled{opacity:.45;cursor:not-allowed}
+.go small{display:block;font-weight:400;font-size:13px;opacity:.9}
+#msg{min-height:1.5em;font-size:14px;margin:6px 0 0}
+#msg.err{color:var(--red);font-weight:600}
+.off{display:none}
+.qr{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:var(--panel);padding:10px}
+.qr canvas{background:#fff;width:148px;height:148px;flex:none}
+.qr small{display:block;color:var(--mute);font-size:13px}
+.qr .lnk{display:block}
+.qr a{color:var(--slate);font-weight:600;overflow-wrap:anywhere;font-size:14px}
+</style>
+<main class="app">
+  <section class="stage" aria-label="Visualização 3D">
+    <canvas id="view"></canvas>
+    <label class="drop" id="drop" for="file">
+      <div>
+        <svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M60 14 104 38v44L60 106 16 82V38z"/><path d="M16 38l44 24 44-24M60 62v44"/><path d="M38 26l44 24" stroke-dasharray="4 5"/></svg>
+        <b>Arraste o arquivo .ifc aqui</b>
+        <span>ou toque para escolher. O arquivo é lido só no seu navegador, nada é enviado.</span>
+      </div>
+    </label>
+    <input id="file" type="file" accept=".ifc" class="off">
+    <span class="hint off" id="hint">Arraste para girar · roda ou pinça para zoom · botão direito para mover</span>
+    <div class="busy" id="busy"><div><b id="busyT">Carregando o leitor IFC…</b><div class="bar"><i id="busyBar"></i></div><small id="busyS"></small></div></div>
+  </section>
+
+  <aside class="side">
+    <div class="box">
+      <h2>1. Modelo</h2>
+      <div class="stats">
+        <div><b id="sEl">–</b><small>elementos</small></div>
+        <div><b id="sTri">–</b><small>triângulos</small></div>
+        <div><b id="sCat">–</b><small>categorias</small></div>
+      </div>
+      <p id="msg"></p>
+      <button class="lnk off" id="other" type="button">Abrir outro arquivo</button>
+    </div>
+
+    <div class="box">
+      <h2>2. O que mostrar</h2>
+      <div class="cats" id="cats"><label><span style="color:var(--mute)">As categorias do modelo aparecem aqui.</span></label></div>
+      <div class="row"><button class="lnk" id="all" type="button">Marcar todas</button><button class="lnk" id="none" type="button">Desmarcar todas</button></div>
+    </div>
+
+    <div class="box">
+      <h2>3. Página</h2>
+      <label class="f"><span>Título</span><input type="text" id="pTitle" placeholder="Ex.: Residência Chácara 102"></label>
+      <label class="f"><span>Subtítulo</span><input type="text" id="pSub" placeholder="Ex.: Instalações hidrossanitárias"></label>
+      <div class="row" style="align-items:end;gap:18px">
+        <label class="f"><span>Fundo</span><input type="color" id="pBg" value="#eef2f4"></label>
+        <label class="chk"><input type="checkbox" id="pRot" checked> Girar sozinho</label>
+        <label class="chk"><input type="checkbox" id="pAr" checked> Realidade aumentada</label>
+      </div>
+    </div>
+
+    <div class="box">
+      <h2>4. Endereço no GitHub</h2>
+      <label class="f"><span>Nome da pasta do projeto</span><input type="text" id="pFolder" placeholder="Ex.: 0045-residencia-chacara-102"></label>
+      <label class="f"><span>Endereço do site (GitHub Pages)</span><input type="text" id="pBase" value="https://lukanrian.github.io/projects-bim/"></label>
+      <div class="qr">
+        <canvas id="qr" width="148" height="148" aria-label="QR Code do link do projeto"></canvas>
+        <div><small>Link do projeto depois de publicado</small><a id="link" href="#" target="_blank" rel="noopener"></a>
+        <button class="lnk" id="bQr" type="button">Baixar QR Code (.png)</button></div>
+      </div>
+    </div>
+
+    <div class="box">
+      <h2>5. Baixar</h2>
+      <button class="go" id="bZip" type="button" disabled>Pacote para o GitHub (.zip)<small>pasta do projeto com index.html + modelo.glb · melhor para QR Code e RA</small></button>
+      <div style="height:8px"></div>
+      <button class="go alt" id="bHtml" type="button" disabled>HTML único (.html)<small>modelo embutido num só arquivo · para enviar por e-mail ou WhatsApp</small></button>
+      <p id="dmsg" style="font-size:14px;margin:6px 0 0"></p>
+    </div>
+  </aside>
+</main>
+
+<style>
+.how{background:var(--panel)}
+.how>div{max-width:1240px;margin:0 auto;padding:22px 20px 30px}
+.how h2{font-size:28px;margin-bottom:14px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0;padding:0;list-style:none;counter-reset:s}
+@media(max-width:860px){.steps{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:520px){.steps{grid-template-columns:minmax(0,1fr)}}
+.steps li{counter-increment:s;border-top:3px solid var(--red);padding-top:8px}
+.steps li::before{content:counter(s);font-family:"Source Serif 4",Georgia,serif;font-size:32px;line-height:1;display:block;margin-bottom:4px}
+.steps b{display:block}
+.steps span{color:var(--mute);font-size:15px}
+</style>
+<section class="how">
+  <div>
+    <h2>Depois de baixar o pacote</h2>
+    <ol class="steps">
+      <li><b>Descompacte</b><span>O .zip traz uma pasta com o nome do projeto, contendo <code>index.html</code> e <code>modelo.glb</code>. Não renomeie nada.</span></li>
+      <li><b>Envie ao GitHub</b><span>No repositório: Add file → Upload files, arraste a pasta inteira e clique em Commit changes.</span></li>
+      <li><b>Aguarde</b><span>Em 1 a 5 minutos o projeto fica disponível no link mostrado no passo 4. Abra no celular para testar.</span></li>
+      <li><b>Use o QR Code</b><span>Baixe o PNG do passo 4 e coloque na prancha com pelo menos 2,5 cm. Teste no iPhone e no Android antes de imprimir.</span></li>
+    </ol>
+  </div>
+</section>
+
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
+<script src="./lib/jszip.min.js"></script>
+<script src="./lib/qrcode.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+{
+const $ = i => document.getElementById(i);
+const PT = {IfcWall:'Paredes',IfcWallStandardCase:'Paredes',IfcSlab:'Lajes e pisos',IfcRoof:'Cobertura',IfcWindow:'Janelas',IfcDoor:'Portas',IfcBeam:'Vigas',IfcColumn:'Pilares',IfcStair:'Escadas',IfcStairFlight:'Lances de escada',IfcRamp:'Rampas',IfcRampFlight:'Lances de rampa',IfcRailing:'Guarda-corpos',IfcMember:'Elementos lineares',IfcPlate:'Placas',IfcSite:'Terreno',IfcFurnishingElement:'Mobiliário',IfcFurniture:'Mobiliário',IfcCovering:'Revestimentos e forros',IfcSpace:'Ambientes',IfcFooting:'Fundações',IfcPile:'Estacas',IfcCurtainWall:'Fachada-cortina',IfcBuildingElementProxy:'Outros elementos',IfcPipeSegment:'Tubos',IfcPipeFitting:'Conexões de tubulação',IfcFlowSegment:'Tubos e eletrodutos',IfcFlowFitting:'Conexões',IfcFlowTerminal:'Peças de utilização',IfcSanitaryTerminal:'Louças e metais sanitários',IfcWasteTerminal:'Ralos e caixas sifonadas',IfcValve:'Registros e válvulas',IfcFlowController:'Registros e controles',IfcPump:'Bombas',IfcFlowMovingDevice:'Bombas',IfcTank:'Reservatórios',IfcFlowStorageDevice:'Reservatórios',IfcDistributionChamberElement:'Caixas de inspeção e passagem',IfcCableCarrierSegment:'Eletrodutos e eletrocalhas',IfcCableCarrierFitting:'Conexões de eletroduto',IfcCableSegment:'Cabos',IfcCableFitting:'Conexões de cabos',IfcJunctionBox:'Caixas elétricas',IfcOutlet:'Tomadas',IfcSwitchingDevice:'Interruptores',IfcLightFixture:'Luminárias',IfcLamp:'Lâmpadas',IfcElectricDistributionBoard:'Quadros elétricos',IfcDistributionControlElement:'Controles',IfcEnergyConversionDevice:'Equipamentos',IfcFlowTreatmentDevice:'Filtros e tratamento',IfcDuctSegment:'Dutos',IfcDuctFitting:'Conexões de duto',IfcAirTerminal:'Grelhas e difusores',IfcFireSuppressionTerminal:'Hidrantes e sprinklers',IfcBuildingElementPart:'Partes de elemento',IfcOpeningElement:'Aberturas',IfcAnnotation:'Anotações',IfcFastener:'Fixadores',IfcMechanicalFastener:'Fixadores',IfcDiscreteAccessory:'Acessórios',IfcElementAssembly:'Conjuntos'};
+const OFF = new Set(['IfcSpace','IfcOpeningElement','IfcAnnotation']);
+
+// ---------- cena 3D
+const cv = $('view');
+let renderer, scene, cam, ctl, root = null, cats = [], modelName = 'modelo', stats = {el:0,tri:0};
+function setupScene(){
+  scene = new THREE.Scene();
+  cam = new THREE.PerspectiveCamera(45,1,0.05,5000);
+  try{ renderer = new THREE.WebGLRenderer({canvas:cv, antialias:true}); }
+  catch(e){ renderer = null; $('hint').textContent = 'Visualização 3D indisponível neste navegador, mas a conversão funciona normalmente.'; return; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  cam.position.set(12,10,14);
+  ctl = new OrbitControls(cam, cv); ctl.enableDamping = true;
+  scene.add(new THREE.HemisphereLight(0xffffff,0x8a9aa3,1.6));
+  const d = new THREE.DirectionalLight(0xffffff,1.8); d.position.set(8,14,6); scene.add(d);
+  const ro = new ResizeObserver(size); ro.observe(cv.parentElement); size();
+  renderer.setAnimationLoop(()=>{ctl.update();renderer.render(scene,cam)});
+}
+function size(){ if(!renderer) return; const r=cv.parentElement.getBoundingClientRect(); renderer.setSize(r.width,r.height,false); cam.aspect=r.width/Math.max(r.height,1); cam.updateProjectionMatrix(); }
+function bgColor(){ scene.background = new THREE.Color($('pBg').value); }
+function frame(){
+  if(!ctl) return;
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  root.children.forEach(m=>{ if(m.visible) box.expandByObject(m) });
+  if(box.isEmpty()) return;
+  const c = box.getCenter(new THREE.Vector3()), r = box.getSize(new THREE.Vector3()).length()/2;
+  const dist = r/Math.sin(cam.fov*Math.PI/360)*1.05;
+  cam.position.copy(c).add(new THREE.Vector3(1,0.75,1.15).normalize().multiplyScalar(dist));
+  cam.near = dist/200; cam.far = dist*20; cam.updateProjectionMatrix();
+  ctl.target.copy(c); ctl.update();
+}
+
+// ---------- leitura do IFC
+let api = null, WebIFC = null;
+const busy = (on,t,s,p)=>{ $('busy').classList.toggle('on',on); if(t) $('busyT').textContent=t; $('busyS').textContent=s||''; $('busyBar').style.width=(p||0)+'%'; };
+const tick = ()=>new Promise(r=>setTimeout(r,0));
+async function initApi(){
+  if(api) return api;
+  busy(true,'Carregando o leitor IFC…','',5);
+  WebIFC = await import('./lib/web-ifc-api.js');
+  api = new WebIFC.IfcAPI();
+  api.SetWasmPath(new URL('./lib/', location.href).href, true);
+  await api.Init();
+  return api;
+}
+function say(t,err){ const m=$('msg'); m.textContent=t; m.className=err?'err':''; }
+const fmt = n => n.toLocaleString('pt-BR');
+
+async function load(file){
+  if(!file) return;
+  if(!/\.ifc$/i.test(file.name)){ say('Escolha um arquivo com extensão .ifc.',true); return; }
+  try{
+    await initApi();
+    busy(true,'Lendo '+file.name,'',15);
+    const buf = new Uint8Array(await file.arrayBuffer());
+    await tick();
+    const id = api.OpenModel(buf,{COORDINATE_TO_ORIGIN:true});
+    busy(true,'Gerando a geometria…','pode levar alguns segundos em modelos grandes',35);
+    await tick();
+    const groups = new Map(), ids = new Map(); let tri = 0;
+    const M = new THREE.Matrix4(), N = new THREE.Matrix3(), v = new THREE.Vector3();
+    api.StreamAllMeshes(id, mesh=>{
+      const type = api.GetNameFromTypeCode(api.GetLineType(id, mesh.expressID)) || 'Outros';
+      if(!ids.has(type)) ids.set(type,new Set()); ids.get(type).add(mesh.expressID);
+      const g = mesh.geometries;
+      for(let i=0;i<g.size();i++){
+        const pg = g.get(i), geo = api.GetGeometry(id, pg.geometryExpressID);
+        const vd = api.GetVertexArray(geo.GetVertexData(), geo.GetVertexDataSize());
+        const ix = api.GetIndexArray(geo.GetIndexData(), geo.GetIndexDataSize());
+        const c = pg.color, key = type+'|'+[c.x,c.y,c.z,c.w].map(x=>x.toFixed(3)).join(',');
+        let grp = groups.get(key);
+        if(!grp){ grp = {type, color:[c.x,c.y,c.z], alpha:c.w, pos:[], nor:[], idx:[], nv:0}; groups.set(key,grp); }
+        M.fromArray(pg.flatTransformation); N.getNormalMatrix(M);
+        const nv = vd.length/6, P = new Float32Array(nv*3), Nn = new Float32Array(nv*3);
+        for(let k=0;k<nv;k++){
+          v.set(vd[k*6],vd[k*6+1],vd[k*6+2]).applyMatrix4(M); P[k*3]=v.x;P[k*3+1]=v.y;P[k*3+2]=v.z;
+          v.set(vd[k*6+3],vd[k*6+4],vd[k*6+5]).applyMatrix3(N).normalize(); Nn[k*3]=v.x;Nn[k*3+1]=v.y;Nn[k*3+2]=v.z;
+        }
+        const I = new Uint32Array(ix.length); for(let k=0;k<ix.length;k++) I[k]=ix[k]+grp.nv;
+        grp.pos.push(P); grp.nor.push(Nn); grp.idx.push(I); grp.nv += nv; tri += ix.length/3;
+        geo.delete();
+      }
+    });
+    api.CloseModel(id);
+    busy(true,'Montando a cena…','',80);
+    await tick();
+    const cat = (arr,T)=>{ let n=0; arr.forEach(a=>n+=a.length); const o=new T(n); let s=0; arr.forEach(a=>{o.set(a,s);s+=a.length}); return o; };
+    if(root){ scene.remove(root); root.traverse(o=>{o.geometry?.dispose();o.material?.dispose()}); }
+    root = new THREE.Group(); root.name = 'Modelo';
+    for(const grp of groups.values()){
+      const bg = new THREE.BufferGeometry();
+      bg.setAttribute('position', new THREE.BufferAttribute(cat(grp.pos,Float32Array),3));
+      bg.setAttribute('normal', new THREE.BufferAttribute(cat(grp.nor,Float32Array),3));
+      bg.setIndex(new THREE.BufferAttribute(cat(grp.idx,Uint32Array),1));
+      const col = new THREE.Color().setRGB(grp.color[0],grp.color[1],grp.color[2],THREE.SRGBColorSpace);
+      const mat = new THREE.MeshStandardMaterial({color:col, roughness:.75, metalness:0, side:THREE.DoubleSide, transparent:grp.alpha<.99, opacity:grp.alpha, depthWrite:grp.alpha>=.99});
+      const m = new THREE.Mesh(bg,mat); m.name = grp.type; m.userData.type = grp.type;
+      root.add(m);
+    }
+    // apoia o modelo no chão e centraliza em planta
+    const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3());
+    root.position.set(-c.x, -box.min.y, -c.z); root.updateMatrixWorld(true);
+    scene.add(root);
+    // categorias
+    const swatch = new Map(); for(const m of root.children) if(!swatch.has(m.userData.type)) swatch.set(m.userData.type,'#'+m.material.color.getHexString(THREE.SRGBColorSpace));
+    cats = [...ids.entries()].map(([type,s])=>({type, n:s.size, on:!OFF.has(type), sw:swatch.get(type)||'#999'})).sort((a,b)=>b.n-a.n);
+    stats = {el:[...ids.values()].reduce((a,s)=>a+s.size,0), tri};
+    modelName = file.name.replace(/\.ifc$/i,'');
+    if(!$('pTitle').value) $('pTitle').value = modelName.replace(/[_-]+/g,' ');
+    drawQr();
+    drawCats(); applyVis(); frame();
+    $('drop').classList.add('off'); $('hint').classList.remove('off'); $('other').classList.remove('off');
+    $('sEl').textContent = fmt(stats.el); $('sTri').textContent = fmt(Math.round(tri)); $('sCat').textContent = cats.length;
+    say(stats.el ? file.name+' carregado. Escolha o que mostrar e baixe a página.' : 'Nenhuma geometria encontrada neste arquivo.', !stats.el);
+    $('bZip').disabled = $('bHtml').disabled = !stats.el;
+    busy(false);
+  }catch(e){
+    console.error(e); busy(false);
+    say('Não foi possível ler o arquivo: '+(e?.message||e),true);
+  }
+}
+
+function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function drawCats(){
+  $('cats').innerHTML = cats.map((c,i)=>`<label><input type="checkbox" data-i="${i}" ${c.on?'checked':''}><span class="sw" style="background:${esc(c.sw)}"></span><span>${esc(PT[c.type]||c.type.replace(/^Ifc/,''))}<br><code>${esc(c.type)}</code></span><span class="n">${fmt(c.n)}</span></label>`).join('');
+}
+function applyVis(){
+  const on = new Set(cats.filter(c=>c.on).map(c=>c.type));
+  root?.children.forEach(m=>m.visible = on.has(m.userData.type));
+  const any = on.size>0 && stats.el>0;
+  $('bZip').disabled = $('bHtml').disabled = !any;
+}
+
+// ---------- exportação
+async function buildGlb(){
+  const g = new THREE.Group(); g.name = $('pTitle').value || modelName;
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  root.children.forEach(m=>{ if(m.visible) box.expandByObject(m) });
+  const c = box.getCenter(new THREE.Vector3());
+  const off = new THREE.Vector3(root.position.x - c.x, root.position.y - box.min.y, root.position.z - c.z);
+  root.children.forEach(m=>{ if(m.visible){ const k = m.clone(); k.position.copy(off); g.add(k); } });
+  return await new GLTFExporter().parseAsync(g,{binary:true});
+}
+function viewerHtml(src, embedded){
+  const t = $('pTitle').value.trim() || modelName, s = $('pSub').value.trim(), bg = $('pBg').value;
+  const rot = $('pRot').checked ? ' auto-rotate' : '', ar = $('pAr').checked ? ' ar ar-modes="webxr scene-viewer quick-look"' : '';
+  const dark = (()=>{ const n=parseInt(bg.slice(1),16); return (((n>>16)&255)*299+((n>>8)&255)*587+(n&255)*114)/1000 < 128; })();
+  const ink = dark ? '#ffffff' : '#121212', mute = dark ? 'rgba(255,255,255,.75)' : 'rgba(18,18,18,.65)';
+  const load = embedded
+    ? `<script>(function(){var b=atob(document.getElementById('glb').textContent.trim()),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);document.querySelector('model-viewer').src=URL.createObjectURL(new Blob([u],{type:'model/gltf-binary'}));})();<\/script>`
+    : '';
+  return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(t)}</title>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.1.0/dist/model-viewer.min.js"><\/script>
+<style>
+html,body{margin:0;height:100%;background:${bg};color:${ink};font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:fixed;top:0;left:0;right:0;padding:14px 18px;z-index:2;pointer-events:none}
+h1{margin:0;font-size:20px;line-height:1.2}
+p{margin:2px 0 0;font-size:14px;color:${mute}}
+model-viewer{width:100vw;height:100vh;height:100dvh;background:${bg};--poster-color:${bg}}
+.dica{position:fixed;left:0;right:0;bottom:14px;text-align:center;font-size:13px;color:${mute};pointer-events:none}
+.ar{position:absolute;right:16px;bottom:44px;border:0;border-radius:24px;padding:12px 18px;font-size:15px;font-weight:600;background:#121212;color:#fff}
+</style>
+</head>
+<body>
+<header><h1>${esc(t)}</h1>${s?`<p>${esc(s)}</p>`:''}</header>
+<model-viewer ${embedded?'':`src="${src}" `}alt="Modelo 3D: ${esc(t)}" camera-controls touch-action="pan-y"${rot}${ar} shadow-intensity="0.8" exposure="1.05" interaction-prompt="none">
+  ${$('pAr').checked?'<button slot="ar-button" class="ar">Ver no meu ambiente</button>':''}
+</model-viewer>
+<div class="dica">Arraste para girar · pinça para zoom · dois dedos para mover</div>
+${embedded?`<script type="application/octet-stream" id="glb">${embedded}<\/script>`:''}
+${load}
+</body>
+</html>
+`;
+}
+function b64(buf){ const u=new Uint8Array(buf); let s=''; for(let i=0;i<u.length;i+=0x8000) s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(s); }
+const slug = s => (s||'modelo').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w-]+/g,'-').replace(/^-+|-+$/g,'').toLowerCase() || 'modelo';
+
+const folder = () => slug($('pFolder').value || $('pTitle').value || modelName);
+function projectUrl(){ let b = $('pBase').value.trim() || 'https://usuario.github.io/repositorio/'; if(!/^https?:\/\//i.test(b)) b = 'https://'+b; if(!b.endsWith('/')) b += '/'; return b + folder() + '/'; }
+function drawQr(){
+  const url = projectUrl(), a = $('link'); a.textContent = url; a.href = url;
+  const q = qrcode(0,'M'); q.addData(url); q.make();
+  const n = q.getModuleCount(), cvq = $('qr'), px = 8, m = 4, sz = (n + m*2) * px;
+  cvq.width = cvq.height = sz; const g = cvq.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0,0,sz,sz); g.fillStyle = '#000';
+  for(let r=0;r<n;r++) for(let c=0;c<n;c++) if(q.isDark(r,c)) g.fillRect((c+m)*px,(r+m)*px,px,px);
+}
+async function saveQr(){
+  const blob = await new Promise(r=>$('qr').toBlob(r,'image/png'));
+  try{ const r = await save('qrcode-'+folder()+'.png', blob); $('dmsg').textContent = r==='declined' ? 'Download cancelado.' : 'QR Code salvo. Imprima com pelo menos 2,5 cm de lado.'; }
+  catch(e){ $('dmsg').textContent = 'Não foi possível salvar o QR Code: '+(e?.message||e?.code||e); }
+}
+
+let dl = null, dlTried = false;
+async function save(name, blob){
+  if(!dlTried){ dlTried = true; dl = await (window.claude?.use?.('downloads') ?? null); }
+  if(dl){
+    try{ await dl.save({filename:name, data:blob}); return 'saved'; }
+    catch(e){ if(e?.code==='declined') return 'declined'; if(!['unavailable','not_granted','capability_disabled','capability_removed','host_unavailable'].includes(e?.code)) throw e; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000); return 'saved';
+}
+async function doExport(kind){
+  const b = kind==='zip' ? $('bZip') : $('bHtml'); const old = b.innerHTML;
+  b.disabled = true; b.textContent = 'Gerando…'; $('dmsg').textContent = '';
+  try{
+    const glb = await buildGlb();
+    const mb = (glb.byteLength/1048576).toLocaleString('pt-BR',{maximumFractionDigits:1});
+    let r, name;
+    if(kind==='zip'){
+      const z = new JSZip(), dir = folder(); z.file(dir+'/index.html', viewerHtml('modelo.glb')); z.file(dir+'/modelo.glb', glb);
+      const blob = await z.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}});
+      name = dir+'.zip'; r = await save(name, blob);
+    } else {
+      const html = viewerHtml(null, b64(glb));
+      name = folder()+'.html'; r = await save(name, new Blob([html],{type:'text/html'}));
+    }
+    $('dmsg').textContent = r==='declined' ? 'Download cancelado.' : `${name} pronto · modelo de ${mb} MB${glb.byteLength>25*1048576?' (acima de 25 MB: o upload pelo site do GitHub não aceita, desmarque categorias para reduzir)':''}.`;
+  }catch(e){ console.error(e); $('dmsg').textContent = 'Não foi possível gerar: '+(e?.message||e?.code||e); }
+  b.innerHTML = old; applyVis();
+}
+
+// ---------- eventos
+$('file').addEventListener('change',e=>load(e.target.files[0]));
+const dz = $('drop'), st = dz.parentElement;
+['dragenter','dragover'].forEach(t=>st.addEventListener(t,e=>{e.preventDefault();dz.classList.add('over')}));
+['dragleave','drop'].forEach(t=>st.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('over')}));
+st.addEventListener('drop',e=>load(e.dataTransfer.files[0]));
+$('other').addEventListener('click',()=>{ $('file').value=''; $('file').click(); });
+$('cats').addEventListener('change',e=>{ const i=e.target.dataset.i; if(i==null) return; cats[i].on=e.target.checked; applyVis(); });
+$('all').addEventListener('click',()=>{ cats.forEach(c=>c.on=true); drawCats(); applyVis(); });
+$('none').addEventListener('click',()=>{ cats.forEach(c=>c.on=false); drawCats(); applyVis(); });
+$('pBg').addEventListener('input',bgColor);
+['pFolder','pBase','pTitle'].forEach(i=>$(i).addEventListener('input',drawQr));
+$('bQr').addEventListener('click',saveQr);
+$('bZip').addEventListener('click',()=>doExport('zip'));
+$('bHtml').addEventListener('click',()=>doExport('html'));
+
+setupScene(); bgColor(); drawQr();
+initApi().then(()=>busy(false)).catch(e=>{ busy(false); say('Não foi possível carregar o leitor IFC: '+(e?.message||e),true); });
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#pTitle,#pSub,#pBg,#pRot,#pAr,#pFolder,#pBase').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
