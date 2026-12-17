@@ -157,7 +157,7 @@ button,input,select{font:inherit}
         <p class="conn">Conectado a <b id="ghName"></b> · <button class="lnk" id="ghOut" type="button">Desconectar</button></p>
         <label class="f"><span>Pasta do projeto</span><select id="pSel"><option value="">+ Criar nova pasta</option></select></label>
       </div>
-      <label class="f" id="newF"><span id="newL">Nome da nova pasta do projeto</span><input type="text" id="pFolder" placeholder="Padrão: o código do projeto (ex.: 0045)"></label>
+      <label class="f" id="newF"><span id="newL">Nome da nova pasta do projeto</span><input type="text" id="pFolder" placeholder="Digite o nome (ex.: 0045-RE-DIS-EX)"></label>
       <p class="sub">Dentro dela será criada a subpasta <b id="subN">com o nome do arquivo</b>, com a página, o modelo e o QR Code.</p>
       <div class="qr">
         <canvas id="qr" width="148" height="148" aria-label="QR Code do link do projeto"></canvas>
@@ -197,7 +197,7 @@ button,input,select{font:inherit}
     <h2>Como publicar</h2>
     <ol class="steps">
       <li><b>Conecte uma vez</b><span>No passo 4, cole a chave de acesso do GitHub e clique em Conectar. Com "Lembrar" marcado, nas próximas vezes já abre conectado.</span></li>
-      <li><b>Escolha a pasta</b><span>Escolha a pasta do projeto ou crie uma nova. Dentro dela o conversor cria uma subpasta com o nome do arquivo IFC.</span></li>
+      <li><b>Escolha a pasta</b><span>Escolha uma pasta existente ou digite o nome de uma nova. Dentro dela o conversor cria uma subpasta com o nome do arquivo IFC.</span></li>
       <li><b>Envie</b><span>Clique em Enviar para o GitHub. Vão juntos a página, o modelo comprimido e o QR Code. Em 1 a 5 minutos abre no link mostrado.</span></li>
       <li><b>Use o QR Code</b><span>Baixe o PNG e coloque na prancha com pelo menos 2,5 cm. Sem chave? Baixe o .zip e arraste a pasta em Add file → Upload files.</span></li>
     </ol>
@@ -419,17 +419,16 @@ const slug = s => (s||'modelo').normalize('NFD').replace(/[\u0300-\u036f]/g,'').
 
 const clean = v => String(v||'').replace(/[\\/:*?"<>|#%\u0000-\u001f]+/g,'').replace(/\s+/g,' ').trim();
 const subName = () => clean(modelName) || 'modelo';
-const defFolder = () => { const n = subName(), m = n.match(/^\d+/); return m ? m[0] : n; };
-const folder = () => $('pSel').value || clean($('pFolder').value) || defFolder();
+const folder = () => $('pSel').value || clean($('pFolder').value);
 function repoParts(){ const m = $('pRepo').value.trim().replace(/^https?:\/\/github\.com\//i,'').replace(/\.git$/,'').match(/^([\w.-]+)\/([\w.-]+)/); return m ? {o:m[1], r:m[2]} : null; }
 function projectUrl(){
   const p = repoParts() || {o:'usuario', r:'repositorio'};
   const base = p.r.toLowerCase() === (p.o+'.github.io').toLowerCase() ? `https://${p.o}.github.io/` : `https://${p.o.toLowerCase()}.github.io/${p.r}/`;
-  return base + encodeURIComponent(folder()) + '/' + encodeURIComponent(subName()) + '/';
+  return base + (folder() ? encodeURIComponent(folder()) + '/' : 'NOME-DA-PASTA/') + encodeURIComponent(subName()) + '/';
 }
 function drawQr(){
   const url = projectUrl(), a = $('link'); a.textContent = url; a.href = url;
-  $('subN').textContent = subName(); $('pFolder').placeholder = 'Padrão: '+defFolder();
+  $('subN').textContent = subName();
   const q = qrcode(0,'M'); q.addData(url); q.make();
   const n = q.getModuleCount(), cvq = $('qr'), px = 8, m = 4, sz = (n + m*2) * px;
   cvq.width = cvq.height = sz; const g = cvq.getContext('2d');
@@ -503,6 +502,7 @@ function utf8b64(str){ return b64(new TextEncoder().encode(str).buffer); }
 async function sendGh(confirmed){
   if(!gh || !root) return;
   const proj = folder(), base = subName(), dir = proj+'/'+base, glbName = base+'.glb', pngName = base+'.png';
+  if(!proj){ gsay('Digite o nome da nova pasta ou escolha uma pasta existente.','err'); $('pFolder').focus(); return; }
   const b = $('bGh'), old = b.innerHTML;
   b.disabled = true; $('ask').classList.add('off');
   try{
@@ -569,7 +569,7 @@ async function doExport(kind){
     const mb = (glb.byteLength/1048576).toLocaleString('pt-BR',{maximumFractionDigits:1});
     let r, name;
     if(kind==='zip'){
-      const base = subName(), dir = folder()+'/'+base, glbName = base+'.glb';
+      const base = subName(), dir = (folder() ? folder()+'/' : '')+base, glbName = base+'.glb';
       const z = new JSZip(); z.file(dir+'/index.html', viewerHtml(encodeURIComponent(glbName))); z.file(dir+'/'+glbName, glb); z.file(dir+'/'+base+'.png', await qrBlob());
       const blob = await z.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}});
       name = base+'.zip'; r = await save(name, blob);

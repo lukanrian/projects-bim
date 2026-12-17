@@ -8,7 +8,7 @@ Visualização 3D de projetos BIM pela web, pensada para abrir por QR Code no ce
 
 1. Abra o conversor e arraste o arquivo `.ifc`. Escolha as categorias que devem aparecer e preencha título e subtítulo.
 2. No passo **4. Salvar no GitHub**, cole a chave de acesso (token) e clique em **Conectar**. Com "Lembrar" marcado, isso é feito uma vez só por computador.
-3. Escolha a **pasta do projeto** existente ou **+ Criar nova pasta** (o nome padrão é o código numérico do arquivo, ex.: `0045`).
+3. Escolha uma **pasta existente** ou **+ Criar nova pasta** e digite o nome dela (ex.: `0045-RE-DIS-EX`).
 4. Clique em **Enviar para o GitHub**. Dentro da pasta do projeto é criada uma subpasta com o nome do arquivo IFC, contendo a página, o modelo e o QR Code.
 5. Em 1 a 5 minutos o projeto abre em `https://lukanrian.github.io/projects-bim/PASTA/NOME-DO-ARQUIVO/`. O QR Code em PNG fica na mesma subpasta.
 
