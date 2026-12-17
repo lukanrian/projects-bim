@@ -128,7 +128,7 @@ button,input,select{font:inherit}
 
     <div class="box">
       <h2>4. Endereço no GitHub</h2>
-      <label class="f"><span>Nome da pasta do projeto</span><input type="text" id="pFolder" placeholder="Ex.: 0045-residencia-chacara-102"></label>
+      <label class="f"><span>Nome da pasta do projeto</span><input type="text" id="pFolder" placeholder="Padrão: o nome do arquivo IFC"></label>
       <label class="f"><span>Endereço do site (GitHub Pages)</span><input type="text" id="pBase" value="https://lukanrian.github.io/projects-bim/"></label>
       <div class="qr">
         <canvas id="qr" width="148" height="148" aria-label="QR Code do link do projeto"></canvas>
@@ -139,7 +139,7 @@ button,input,select{font:inherit}
 
     <div class="box">
       <h2>5. Baixar</h2>
-      <button class="go" id="bZip" type="button" disabled>Pacote para o GitHub (.zip)<small>pasta do projeto com index.html + modelo.glb · melhor para QR Code e RA</small></button>
+      <button class="go" id="bZip" type="button" disabled>Pacote para o GitHub (.zip)<small>pasta do projeto com index.html + o modelo .glb · melhor para QR Code e RA</small></button>
       <div style="height:8px"></div>
       <button class="go alt" id="bHtml" type="button" disabled>HTML único (.html)<small>modelo embutido num só arquivo · para enviar por e-mail ou WhatsApp</small></button>
       <p id="dmsg" style="font-size:14px;margin:6px 0 0"></p>
@@ -163,7 +163,7 @@ button,input,select{font:inherit}
   <div>
     <h2>Depois de baixar o pacote</h2>
     <ol class="steps">
-      <li><b>Descompacte</b><span>O .zip traz uma pasta com o nome do projeto, contendo <code>index.html</code> e <code>modelo.glb</code>. Não renomeie nada.</span></li>
+      <li><b>Descompacte</b><span>O .zip traz uma pasta com o nome do projeto, contendo <code>index.html</code> e o modelo <code>.glb</code> com o nome do seu IFC. Não renomeie nada.</span></li>
       <li><b>Envie ao GitHub</b><span>No repositório: Add file → Upload files, arraste a pasta inteira e clique em Commit changes.</span></li>
       <li><b>Aguarde</b><span>Em 1 a 5 minutos o projeto fica disponível no link mostrado no passo 4. Abra no celular para testar.</span></li>
       <li><b>Use o QR Code</b><span>Baixe o PNG do passo 4 e coloque na prancha com pelo menos 2,5 cm. Teste no iPhone e no Android antes de imprimir.</span></li>
@@ -366,8 +366,9 @@ ${load}
 function b64(buf){ const u=new Uint8Array(buf); let s=''; for(let i=0;i<u.length;i+=0x8000) s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(s); }
 const slug = s => (s||'modelo').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w-]+/g,'-').replace(/^-+|-+$/g,'').toLowerCase() || 'modelo';
 
-const folder = () => slug($('pFolder').value || $('pTitle').value || modelName);
-function projectUrl(){ let b = $('pBase').value.trim() || 'https://usuario.github.io/repositorio/'; if(!/^https?:\/\//i.test(b)) b = 'https://'+b; if(!b.endsWith('/')) b += '/'; return b + folder() + '/'; }
+const clean = v => String(v||'').replace(/[\\/:*?"<>|#%\u0000-\u001f]+/g,'').replace(/\s+/g,' ').trim();
+const folder = () => clean($('pFolder').value) || clean(modelName) || 'modelo';
+function projectUrl(){ let b = $('pBase').value.trim() || 'https://usuario.github.io/repositorio/'; if(!/^https?:\/\//i.test(b)) b = 'https://'+b; if(!b.endsWith('/')) b += '/'; return b + encodeURIComponent(folder()) + '/'; }
 function drawQr(){
   const url = projectUrl(), a = $('link'); a.textContent = url; a.href = url;
   const q = qrcode(0,'M'); q.addData(url); q.make();
@@ -378,7 +379,7 @@ function drawQr(){
 }
 async function saveQr(){
   const blob = await new Promise(r=>$('qr').toBlob(r,'image/png'));
-  try{ const r = await save('qrcode-'+folder()+'.png', blob); $('dmsg').textContent = r==='declined' ? 'Download cancelado.' : 'QR Code salvo. Imprima com pelo menos 2,5 cm de lado.'; }
+  try{ const r = await save((clean(modelName)||'modelo')+'.png', blob); $('dmsg').textContent = r==='declined' ? 'Download cancelado.' : 'QR Code salvo. Imprima com pelo menos 2,5 cm de lado.'; }
   catch(e){ $('dmsg').textContent = 'Não foi possível salvar o QR Code: '+(e?.message||e?.code||e); }
 }
 
@@ -400,12 +401,13 @@ async function doExport(kind){
     const mb = (glb.byteLength/1048576).toLocaleString('pt-BR',{maximumFractionDigits:1});
     let r, name;
     if(kind==='zip'){
-      const z = new JSZip(), dir = folder(); z.file(dir+'/index.html', viewerHtml('modelo.glb')); z.file(dir+'/modelo.glb', glb);
+      const base = clean(modelName) || 'modelo', dir = folder(), glbName = base+'.glb';
+      const z = new JSZip(); z.file(dir+'/index.html', viewerHtml(encodeURIComponent(glbName))); z.file(dir+'/'+glbName, glb);
       const blob = await z.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}});
-      name = dir+'.zip'; r = await save(name, blob);
+      name = base+'.zip'; r = await save(name, blob);
     } else {
       const html = viewerHtml(null, b64(glb));
-      name = folder()+'.html'; r = await save(name, new Blob([html],{type:'text/html'}));
+      name = (clean(modelName)||'modelo')+'.html'; r = await save(name, new Blob([html],{type:'text/html'}));
     }
     $('dmsg').textContent = r==='declined' ? 'Download cancelado.' : `${name} pronto · modelo de ${mb} MB${glb.byteLength>25*1048576?' (acima de 25 MB: o upload pelo site do GitHub não aceita, desmarque categorias para reduzir)':''}.`;
   }catch(e){ console.error(e); $('dmsg').textContent = 'Não foi possível gerar: '+(e?.message||e?.code||e); }
