@@ -8,11 +8,13 @@ Visualização 3D de projetos BIM pela web, pensada para abrir por QR Code no ce
 
 1. Abra o conversor e arraste o arquivo `.ifc`. Escolha as categorias que devem aparecer e preencha título e subtítulo.
 2. No passo **4. Salvar no GitHub**, cole a chave de acesso (token) e clique em **Conectar**. Com "Lembrar" marcado, isso é feito uma vez só por computador.
-3. Escolha uma **pasta existente** (para atualizar um projeto) ou **+ Criar nova pasta** (o nome padrão é o do arquivo IFC).
-4. Clique em **Enviar para o GitHub**. Em 1 a 5 minutos o projeto abre em `https://lukanrian.github.io/projects-bim/NOME-DA-PASTA/`.
-5. Baixe o **QR Code (.png)** e coloque na prancha.
+3. Escolha a **pasta do projeto** existente ou **+ Criar nova pasta** (o nome padrão é o código numérico do arquivo, ex.: `0045`).
+4. Clique em **Enviar para o GitHub**. Dentro da pasta do projeto é criada uma subpasta com o nome do arquivo IFC, contendo a página, o modelo e o QR Code.
+5. Em 1 a 5 minutos o projeto abre em `https://lukanrian.github.io/projects-bim/PASTA/NOME-DO-ARQUIVO/`. O QR Code em PNG fica na mesma subpasta.
 
-Os arquivos saem com o mesmo nome do IFC, só com a extensão trocada (ex.: `0045-RE-HID.ifc` → `0045-RE-HID.glb`). Ao enviar para uma pasta que já existe, o conversor pede confirmação e substitui o modelo; o link e o QR Code continuam valendo.
+Os arquivos saem com o mesmo nome do IFC, só com a extensão trocada (ex.: `0045-RE-HID.ifc` → `0045-RE-HID.glb` e `0045-RE-HID.png`). Ao enviar de novo o mesmo arquivo para a mesma pasta, o conversor pede confirmação e substitui; o link e o QR Code continuam valendo.
+
+O modelo é comprimido com Draco antes do envio (opção no passo 3), o que costuma deixá-lo de 10 a 30 vezes menor e muito mais rápido de abrir no celular.
 
 ### Criar a chave de acesso (uma vez)
 
@@ -40,7 +42,8 @@ Baixe o **pacote .zip**, descompacte e, aqui no GitHub, use **Add file → Uploa
 ```
 index.html        conversor IFC → HTML
 lib/              bibliotecas do conversor (three.js, web-ifc, JSZip, qrcode-generator)
-NOME-DO-PROJETO/  uma pasta por projeto publicado (index.html + NOME.glb)
+PROJETO/          uma pasta por projeto (ex.: 0045)
+  NOME-DO-IFC/    uma subpasta por arquivo: index.html, NOME-DO-IFC.glb, NOME-DO-IFC.png
 ```
 
-Bibliotecas de terceiros: [three.js](https://github.com/mrdoob/three.js) (MIT), [web-ifc](https://github.com/ThatOpen/engine_web-ifc) (MPL-2.0), [JSZip](https://github.com/Stuk/jszip) (MIT/GPLv3), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT). O visualizador dos projetos usa o [model-viewer](https://github.com/google/model-viewer) (Apache-2.0).
+Bibliotecas de terceiros: [three.js](https://github.com/mrdoob/three.js) (MIT), [glTF-Transform](https://github.com/donmccurdy/glTF-Transform) (MIT), [Draco](https://github.com/google/draco) (Apache-2.0), [web-ifc](https://github.com/ThatOpen/engine_web-ifc) (MPL-2.0), [JSZip](https://github.com/Stuk/jszip) (MIT/GPLv3), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT). O visualizador dos projetos usa o [model-viewer](https://github.com/google/model-viewer) (Apache-2.0).
