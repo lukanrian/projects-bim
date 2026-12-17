@@ -6,18 +6,31 @@ Visualização 3D de projetos BIM pela web, pensada para abrir por QR Code no ce
 
 ## Como publicar um projeto
 
-1. Abra o conversor, arraste o arquivo `.ifc` e escolha as categorias que devem aparecer.
-2. Preencha título e subtítulo. A pasta do projeto usa, por padrão, o nome do arquivo IFC (pode ser alterada).
-3. Baixe o **pacote .zip** e o **QR Code (.png)**. Os arquivos saem com o mesmo nome do IFC, só com a extensão trocada (ex.: `0045-RE-HID.ifc` → `0045-RE-HID.zip`, `0045-RE-HID.glb`, `0045-RE-HID.png`).
-4. Descompacte o .zip: ele traz uma pasta com `index.html` e o modelo `.glb`.
-5. Aqui no GitHub: **Add file → Upload files**, arraste a pasta inteira e clique em **Commit changes**.
-6. Em 1 a 5 minutos o projeto fica disponível em `https://lukanrian.github.io/projects-bim/NOME-DA-PASTA/`.
+1. Abra o conversor e arraste o arquivo `.ifc`. Escolha as categorias que devem aparecer e preencha título e subtítulo.
+2. No passo **4. Salvar no GitHub**, cole a chave de acesso (token) e clique em **Conectar**. Com "Lembrar" marcado, isso é feito uma vez só por computador.
+3. Escolha uma **pasta existente** (para atualizar um projeto) ou **+ Criar nova pasta** (o nome padrão é o do arquivo IFC).
+4. Clique em **Enviar para o GitHub**. Em 1 a 5 minutos o projeto abre em `https://lukanrian.github.io/projects-bim/NOME-DA-PASTA/`.
+5. Baixe o **QR Code (.png)** e coloque na prancha.
 
-Para atualizar um modelo, envie o novo `.glb` com o mesmo nome dentro da mesma pasta: o link e o QR Code continuam valendo.
+Os arquivos saem com o mesmo nome do IFC, só com a extensão trocada (ex.: `0045-RE-HID.ifc` → `0045-RE-HID.glb`). Ao enviar para uma pasta que já existe, o conversor pede confirmação e substitui o modelo; o link e o QR Code continuam valendo.
+
+### Criar a chave de acesso (uma vez)
+
+1. Abra <https://github.com/settings/personal-access-tokens/new> (Fine-grained token).
+2. Nome: `conversor-ifc`; validade: a que preferir (ex.: 1 ano).
+3. **Repository access → Only select repositories → projects-bim**.
+4. **Permissions → Repository permissions → Contents: Read and write**. Nada mais.
+5. **Generate token**, copie e cole no conversor.
+
+A chave só dá acesso a este repositório e fica guardada apenas no navegador de quem a colou. Para apagá-la, clique em **Desconectar** no conversor; para revogá-la, apague o token nas configurações do GitHub.
+
+### Sem chave
+
+Baixe o **pacote .zip**, descompacte e, aqui no GitHub, use **Add file → Upload files** arrastando a pasta inteira (limite de 25 MB por arquivo pelo site).
 
 ## Observações
 
-- O upload pelo site do GitHub aceita arquivos de até 25 MB. Se o modelo passar disso, desmarque categorias no conversor.
+- Pelo envio direto do conversor, cada modelo pode ter até 95 MB; pelo upload manual no site do GitHub, até 25 MB. Se passar, desmarque categorias no conversor.
 - Nomes de arquivo sem espaços nem acentos geram links mais limpos no QR Code (ex.: `0045-RE-HID-EX-000`).
 - O repositório é público: qualquer pessoa com o link pode baixar o modelo `.glb`. Publique apenas o que pode ser compartilhado com o cliente.
 - O conversor lê o IFC no próprio navegador; o arquivo não é enviado para nenhum servidor.

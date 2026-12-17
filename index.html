@@ -80,6 +80,13 @@ button,input,select{font:inherit}
 .qr canvas{background:#fff;width:148px;height:148px;flex:none}
 .qr small{display:block;color:var(--mute);font-size:13px}
 .qr .lnk{display:block}
+.f select{font-size:16px;padding:10px 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.howto{margin-top:10px;font-size:14px;background:var(--panel);padding:8px 12px}
+.howto summary{cursor:pointer;font-weight:600;min-height:32px}
+.howto ol{padding-left:20px;margin:6px 0}.howto a{color:var(--slate)}
+.conn{margin:0 0 6px;font-size:14px}.conn .lnk{min-height:auto;padding:0}
+.ask{background:var(--panel);border-left:4px solid var(--red);padding:10px 12px;margin-top:8px}.ask p{margin:0 0 6px;font-size:14px}
+#gmsg.err{color:var(--red);font-weight:600}#gmsg.ok{color:var(--slate);font-weight:600}
 .qr a{color:var(--slate);font-weight:600;overflow-wrap:anywhere;font-size:14px}
 </style>
 <main class="app">
@@ -127,19 +134,42 @@ button,input,select{font:inherit}
     </div>
 
     <div class="box">
-      <h2>4. Endereço no GitHub</h2>
-      <label class="f"><span>Nome da pasta do projeto</span><input type="text" id="pFolder" placeholder="Padrão: o nome do arquivo IFC"></label>
-      <label class="f"><span>Endereço do site (GitHub Pages)</span><input type="text" id="pBase" value="https://lukanrian.github.io/projects-bim/"></label>
+      <h2>4. Salvar no GitHub</h2>
+      <div id="ghOff">
+        <label class="f"><span>Repositório</span><input type="text" id="pRepo" value="lukanrian/projects-bim" autocomplete="off" spellcheck="false"></label>
+        <label class="f"><span>Chave de acesso do GitHub (token)</span><input type="password" id="ghTok" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>
+        <label class="chk"><input type="checkbox" id="ghRem" checked> Lembrar a chave neste computador</label>
+        <button class="go alt" id="ghCon" type="button">Conectar ao GitHub</button>
+        <details class="howto"><summary>Como criar a chave (uma vez só)</summary>
+          <ol>
+            <li>Logado no GitHub, abra <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Settings → Developer settings → Fine-grained tokens → Generate new token</a>.</li>
+            <li>Dê um nome (ex.: <i>conversor-ifc</i>) e escolha a validade (ex.: 1 ano).</li>
+            <li>Em <b>Repository access</b>, marque <b>Only select repositories</b> e escolha <b>projects-bim</b>.</li>
+            <li>Em <b>Permissions → Repository permissions</b>, mude <b>Contents</b> para <b>Read and write</b>. Não precisa de mais nada.</li>
+            <li>Clique em <b>Generate token</b>, copie a chave e cole no campo acima.</li>
+          </ol>
+          <p>A chave só dá acesso a esse repositório e fica guardada apenas no seu navegador. Ela é enviada somente para o GitHub.</p>
+        </details>
+      </div>
+      <div id="ghOn" class="off">
+        <p class="conn">Conectado a <b id="ghName"></b> · <button class="lnk" id="ghOut" type="button">Desconectar</button></p>
+        <label class="f"><span>Pasta do projeto</span><select id="pSel"><option value="">+ Criar nova pasta</option></select></label>
+      </div>
+      <label class="f" id="newF"><span id="newL">Nome da pasta</span><input type="text" id="pFolder" placeholder="Padrão: o nome do arquivo IFC"></label>
       <div class="qr">
         <canvas id="qr" width="148" height="148" aria-label="QR Code do link do projeto"></canvas>
         <div><small>Link do projeto depois de publicado</small><a id="link" href="#" target="_blank" rel="noopener"></a>
         <button class="lnk" id="bQr" type="button">Baixar QR Code (.png)</button></div>
       </div>
+      <div style="height:10px"></div>
+      <button class="go" id="bGh" type="button" disabled>Enviar para o GitHub<small>cria ou atualiza a pasta do projeto no repositório</small></button>
+      <div class="ask off" id="ask"><p id="askT"></p><div class="row"><button class="go" id="askY" type="button" style="width:auto">Substituir</button><button class="go alt" id="askN" type="button" style="width:auto">Cancelar</button></div></div>
+      <p id="gmsg" style="font-size:14px;margin:6px 0 0"></p>
     </div>
 
     <div class="box">
-      <h2>5. Baixar</h2>
-      <button class="go" id="bZip" type="button" disabled>Pacote para o GitHub (.zip)<small>pasta do projeto com index.html + o modelo .glb · melhor para QR Code e RA</small></button>
+      <h2>5. Ou baixar os arquivos</h2>
+      <button class="go alt" id="bZip" type="button" disabled>Pacote para o GitHub (.zip)<small>pasta do projeto com index.html + o modelo .glb · melhor para QR Code e RA</small></button>
       <div style="height:8px"></div>
       <button class="go alt" id="bHtml" type="button" disabled>HTML único (.html)<small>modelo embutido num só arquivo · para enviar por e-mail ou WhatsApp</small></button>
       <p id="dmsg" style="font-size:14px;margin:6px 0 0"></p>
@@ -161,12 +191,12 @@ button,input,select{font:inherit}
 </style>
 <section class="how">
   <div>
-    <h2>Depois de baixar o pacote</h2>
+    <h2>Como publicar</h2>
     <ol class="steps">
-      <li><b>Descompacte</b><span>O .zip traz uma pasta com o nome do projeto, contendo <code>index.html</code> e o modelo <code>.glb</code> com o nome do seu IFC. Não renomeie nada.</span></li>
-      <li><b>Envie ao GitHub</b><span>No repositório: Add file → Upload files, arraste a pasta inteira e clique em Commit changes.</span></li>
-      <li><b>Aguarde</b><span>Em 1 a 5 minutos o projeto fica disponível no link mostrado no passo 4. Abra no celular para testar.</span></li>
-      <li><b>Use o QR Code</b><span>Baixe o PNG do passo 4 e coloque na prancha com pelo menos 2,5 cm. Teste no iPhone e no Android antes de imprimir.</span></li>
+      <li><b>Conecte uma vez</b><span>No passo 4, cole a chave de acesso do GitHub e clique em Conectar. Com "Lembrar" marcado, nas próximas vezes já abre conectado.</span></li>
+      <li><b>Escolha a pasta</b><span>Use uma pasta existente para atualizar um projeto ou crie uma nova. O nome padrão é o do arquivo IFC.</span></li>
+      <li><b>Envie</b><span>Clique em Enviar para o GitHub. Em 1 a 5 minutos o projeto abre no link mostrado, o mesmo do QR Code.</span></li>
+      <li><b>Use o QR Code</b><span>Baixe o PNG e coloque na prancha com pelo menos 2,5 cm. Sem chave? Baixe o .zip e arraste a pasta em Add file → Upload files.</span></li>
     </ol>
   </div>
 </section>
@@ -296,7 +326,7 @@ async function load(file){
     $('drop').classList.add('off'); $('hint').classList.remove('off'); $('other').classList.remove('off');
     $('sEl').textContent = fmt(stats.el); $('sTri').textContent = fmt(Math.round(tri)); $('sCat').textContent = cats.length;
     say(stats.el ? file.name+' carregado. Escolha o que mostrar e baixe a página.' : 'Nenhuma geometria encontrada neste arquivo.', !stats.el);
-    $('bZip').disabled = $('bHtml').disabled = !stats.el;
+    applyVis();
     busy(false);
   }catch(e){
     console.error(e); busy(false);
@@ -313,6 +343,7 @@ function applyVis(){
   root?.children.forEach(m=>m.visible = on.has(m.userData.type));
   const any = on.size>0 && stats.el>0;
   $('bZip').disabled = $('bHtml').disabled = !any;
+  $('bGh').disabled = !any || !gh;
 }
 
 // ---------- exportação
@@ -367,8 +398,13 @@ function b64(buf){ const u=new Uint8Array(buf); let s=''; for(let i=0;i<u.length
 const slug = s => (s||'modelo').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w-]+/g,'-').replace(/^-+|-+$/g,'').toLowerCase() || 'modelo';
 
 const clean = v => String(v||'').replace(/[\\/:*?"<>|#%\u0000-\u001f]+/g,'').replace(/\s+/g,' ').trim();
-const folder = () => clean($('pFolder').value) || clean(modelName) || 'modelo';
-function projectUrl(){ let b = $('pBase').value.trim() || 'https://usuario.github.io/repositorio/'; if(!/^https?:\/\//i.test(b)) b = 'https://'+b; if(!b.endsWith('/')) b += '/'; return b + encodeURIComponent(folder()) + '/'; }
+const folder = () => $('pSel').value || clean($('pFolder').value) || clean(modelName) || 'modelo';
+function repoParts(){ const m = $('pRepo').value.trim().replace(/^https?:\/\/github\.com\//i,'').replace(/\.git$/,'').match(/^([\w.-]+)\/([\w.-]+)/); return m ? {o:m[1], r:m[2]} : null; }
+function projectUrl(){
+  const p = repoParts() || {o:'usuario', r:'repositorio'};
+  const base = p.r.toLowerCase() === (p.o+'.github.io').toLowerCase() ? `https://${p.o}.github.io/` : `https://${p.o.toLowerCase()}.github.io/${p.r}/`;
+  return base + encodeURIComponent(folder()) + '/';
+}
 function drawQr(){
   const url = projectUrl(), a = $('link'); a.textContent = url; a.href = url;
   const q = qrcode(0,'M'); q.addData(url); q.make();
@@ -382,6 +418,106 @@ async function saveQr(){
   try{ const r = await save((clean(modelName)||'modelo')+'.png', blob); $('dmsg').textContent = r==='declined' ? 'Download cancelado.' : 'QR Code salvo. Imprima com pelo menos 2,5 cm de lado.'; }
   catch(e){ $('dmsg').textContent = 'Não foi possível salvar o QR Code: '+(e?.message||e?.code||e); }
 }
+
+// ---------- GitHub
+const API = window.GH_API || 'https://api.github.com';
+const KEY = 'conversor-ifc-gh';
+let gh = null;   // {o, r, tok, branch}
+const gsay = (t,cls) => { const m=$('gmsg'); m.textContent=t; m.className=cls||''; };
+async function ghApi(path, opt={}){
+  const r = await fetch(API+path, {...opt, headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+gh.tok,'X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}});
+  if(!r.ok){
+    let msg=''; try{ msg=(await r.json()).message||''; }catch{}
+    const e = new Error(r.status===401 ? 'chave inválida ou vencida. Gere uma nova e conecte de novo.'
+      : r.status===403 ? 'a chave não tem permissão de escrita (Contents: Read and write) neste repositório.'
+      : r.status===404 ? 'repositório não encontrado ou a chave não tem acesso a ele.'
+      : r.status===409 ? 'o repositório está vazio ou foi alterado durante o envio. Tente de novo.'
+      : r.status===422 ? 'o GitHub recusou o envio ('+msg+').'
+      : 'erro '+r.status+(msg?' – '+msg:''));
+    e.status = r.status; throw e;
+  }
+  return r.status===204 ? null : r.json();
+}
+function storeGet(){ try{ return JSON.parse(localStorage.getItem(KEY)||'null'); }catch{ return null; } }
+function storeSet(v){ try{ v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); }catch{} }
+async function connect(fromClick){
+  const p = repoParts(), tok = $('ghTok').value.trim();
+  if(!p){ gsay('Informe o repositório no formato usuario/repositorio.','err'); return; }
+  if(!tok){ gsay('Cole a chave de acesso do GitHub.','err'); return; }
+  gh = {o:p.o, r:p.r, tok};
+  $('ghCon').disabled = true; gsay('Conectando…');
+  try{
+    const info = await ghApi(`/repos/${p.o}/${p.r}`);
+    if(info.permissions && !info.permissions.push) throw new Error('a chave não tem permissão de escrita neste repositório.');
+    gh.branch = info.default_branch || 'main'; gh.o = info.owner?.login || p.o; gh.r = info.name || p.r;
+    if($('ghRem').checked) storeSet({o:gh.o, r:gh.r, tok}); else storeSet(null);
+    $('ghName').textContent = gh.o+'/'+gh.r; $('pRepo').value = gh.o+'/'+gh.r;
+    $('ghOff').classList.add('off'); $('ghOn').classList.remove('off');
+    await loadFolders();
+    gsay(fromClick ? 'Conectado. Escolha a pasta e envie.' : '', 'ok');
+  }catch(e){
+    gh = null; gsay('Não foi possível conectar: '+(e.message||e), 'err');
+    if(e instanceof TypeError) gsay('Não foi possível falar com o GitHub daqui. Use o conversor pelo link lukanrian.github.io/projects-bim ou baixe o .zip.','err');
+  }
+  $('ghCon').disabled = false; applyVis(); drawQr();
+}
+function disconnect(){
+  gh = null; storeSet(null); $('ghTok').value = '';
+  $('ghOn').classList.add('off'); $('ghOff').classList.remove('off');
+  $('pSel').value = ''; $('newF').classList.remove('off'); gsay('Desconectado. A chave foi apagada deste navegador.'); applyVis(); drawQr();
+}
+const SKIP = new Set(['lib','.github','node_modules','assets']);
+async function loadFolders(keep){
+  let items = [];
+  try{ items = await ghApi(`/repos/${gh.o}/${gh.r}/contents/?ref=${encodeURIComponent(gh.branch)}`); }catch(e){ if(e.status!==404) throw e; }
+  const dirs = (Array.isArray(items)?items:[]).filter(i=>i.type==='dir' && !SKIP.has(i.name) && !i.name.startsWith('.')).map(i=>i.name).sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true}));
+  $('pSel').innerHTML = '<option value="">+ Criar nova pasta</option>' + dirs.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');
+  if(keep && dirs.includes(keep)) $('pSel').value = keep;
+  $('newF').classList.toggle('off', !!$('pSel').value);
+}
+function utf8b64(str){ return b64(new TextEncoder().encode(str).buffer); }
+async function sendGh(confirmed){
+  if(!gh || !root) return;
+  const dir = folder(), isNew = !$('pSel').value, base = clean(modelName)||'modelo', glbName = base+'.glb';
+  const b = $('bGh'), old = b.innerHTML;
+  b.disabled = true; $('ask').classList.add('off');
+  try{
+    // pasta existente: confere o conteúdo e pede confirmação para substituir
+    let existing = [];
+    try{ existing = await ghApi(`/repos/${gh.o}/${gh.r}/contents/${encodeURIComponent(dir)}?ref=${encodeURIComponent(gh.branch)}`); }catch(e){ if(e.status!==404) throw e; }
+    existing = Array.isArray(existing) ? existing : [];
+    if(existing.length && !confirmed){
+      $('askT').textContent = isNew
+        ? `Já existe uma pasta "${dir}" no repositório. Substituir o modelo dela pelo deste arquivo?`
+        : `Substituir o modelo da pasta "${dir}" pelo deste arquivo? O link e o QR Code continuam os mesmos.`;
+      $('ask').classList.remove('off'); b.innerHTML = old; applyVis(); return;
+    }
+    b.textContent = 'Gerando o modelo…'; gsay('');
+    const glb = await buildGlb();
+    if(glb.byteLength > 95*1048576) throw new Error('o modelo passou de 95 MB, acima do limite do GitHub. Desmarque categorias para reduzir.');
+    b.textContent = 'Enviando ao GitHub…';
+    const ref = await ghApi(`/repos/${gh.o}/${gh.r}/git/ref/heads/${encodeURIComponent(gh.branch)}`);
+    const head = ref.object.sha;
+    const commit = await ghApi(`/repos/${gh.o}/${gh.r}/git/commits/${head}`);
+    const blobHtml = await ghApi(`/repos/${gh.o}/${gh.r}/git/blobs`, {method:'POST', body:JSON.stringify({content:utf8b64(viewerHtml(encodeURIComponent(glbName))), encoding:'base64'})});
+    const blobGlb = await ghApi(`/repos/${gh.o}/${gh.r}/git/blobs`, {method:'POST', body:JSON.stringify({content:b64(glb), encoding:'base64'})});
+    const tree = [
+      {path:`${dir}/index.html`, mode:'100644', type:'blob', sha:blobHtml.sha},
+      {path:`${dir}/${glbName}`, mode:'100644', type:'blob', sha:blobGlb.sha},
+      // remove modelos antigos da mesma pasta com outro nome
+      ...existing.filter(f=>f.type==='file' && /\.glb$/i.test(f.name) && f.name!==glbName).map(f=>({path:`${dir}/${f.name}`, mode:'100644', type:'blob', sha:null}))
+    ];
+    const nt = await ghApi(`/repos/${gh.o}/${gh.r}/git/trees`, {method:'POST', body:JSON.stringify({base_tree:commit.tree.sha, tree})});
+    const nc = await ghApi(`/repos/${gh.o}/${gh.r}/git/commits`, {method:'POST', body:JSON.stringify({message:(existing.length?'Atualiza ':'Publica ')+dir+' ('+base+'.ifc)', tree:nt.sha, parents:[head]})});
+    await ghApi(`/repos/${gh.o}/${gh.r}/git/refs/heads/${encodeURIComponent(gh.branch)}`, {method:'PATCH', body:JSON.stringify({sha:nc.sha})});
+    await loadFolders(dir); drawQr();
+    const mb = (glb.byteLength/1048576).toLocaleString('pt-BR',{maximumFractionDigits:1});
+    gsay(`Enviado (${mb} MB). Em 1 a 5 minutos o projeto abre em ${projectUrl()}`, 'ok');
+  }catch(e){ console.error(e); gsay('Não foi possível enviar: '+(e.message||e), 'err'); }
+  b.innerHTML = old; applyVis();
+}
+// reconecta com a chave lembrada
+{ const s = storeGet(); if(s?.tok){ $('pRepo').value = s.o+'/'+s.r; $('ghTok').value = s.tok; $('ghRem').checked = true; connect(false); } }
 
 let dl = null, dlTried = false;
 async function save(name, blob){
@@ -425,7 +561,14 @@ $('cats').addEventListener('change',e=>{ const i=e.target.dataset.i; if(i==null)
 $('all').addEventListener('click',()=>{ cats.forEach(c=>c.on=true); drawCats(); applyVis(); });
 $('none').addEventListener('click',()=>{ cats.forEach(c=>c.on=false); drawCats(); applyVis(); });
 $('pBg').addEventListener('input',bgColor);
-['pFolder','pBase','pTitle'].forEach(i=>$(i).addEventListener('input',drawQr));
+['pFolder','pRepo','pTitle'].forEach(i=>$(i).addEventListener('input',drawQr));
+$('pSel').addEventListener('change',()=>{ const nova = !$('pSel').value; $('newF').classList.toggle('off',!nova); drawQr(); });
+$('ghCon').addEventListener('click',()=>connect(true));
+$('ghTok').addEventListener('keydown',e=>{ if(e.key==='Enter') connect(true); });
+$('ghOut').addEventListener('click',disconnect);
+$('bGh').addEventListener('click',()=>sendGh(false));
+$('askY').addEventListener('click',()=>{ $('ask').classList.add('off'); sendGh(true); });
+$('askN').addEventListener('click',()=>{ $('ask').classList.add('off'); gsay('Envio cancelado.'); });
 $('bQr').addEventListener('click',saveQr);
 $('bZip').addEventListener('click',()=>doExport('zip'));
 $('bHtml').addEventListener('click',()=>doExport('html'));
@@ -434,6 +577,6 @@ setupScene(); bgColor(); drawQr();
 initApi().then(()=>busy(false)).catch(e=>{ busy(false); say('Não foi possível carregar o leitor IFC: '+(e?.message||e),true); });
 }
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#pTitle,#pSub,#pBg,#pRot,#pAr,#pFolder,#pBase').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#pTitle,#pSub,#pBg,#pRot,#pAr,#pFolder,#pRepo').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
